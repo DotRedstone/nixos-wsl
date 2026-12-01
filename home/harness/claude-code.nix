@@ -1,109 +1,39 @@
 # ---
-# Module: Claude Code Harness
-# Description: Anthropic Claude Code CLI agent with alias and non-destructive default settings
+# Module: Claude Code CLI
+# Description: Anthropic Claude Code terminal agent with timezone wrapper
 # Scope: Home Manager
 # ---
 
-{ lib, pkgs, ... }:
+{ pkgs, ... }:
 let
-  claudeWrapped = pkgs.symlinkJoin {
+  claude-wrapped = pkgs.symlinkJoin {
     name = "claude-code-with-alias";
     paths = [ pkgs.claude-code ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = ''
+      rm -f $out/bin/claude
+      if head -c2 ${pkgs.claude-code}/bin/claude | grep -q '^#!'; then
+        # pkgs.claude-code 已是单层 makeWrapper 脚本；直接注入 TZ 避免双层 wrapProgram
+        # 触发内核覆盖 $0，导致进程 argv[0] 变为 .claude-wrapped_（影响 Ovis 等进程识别）
+        {
+          IFS= read -r shebang
+          printf '%s\n' "$shebang"
+          printf 'export TZ="America/Los_Angeles"\n'
+          cat
+        } < ${pkgs.claude-code}/bin/claude > $out/bin/claude
+        chmod +x $out/bin/claude
+      else
+        makeWrapper ${pkgs.claude-code}/bin/claude $out/bin/claude \
+          --set TZ "America/Los_Angeles"
+      fi
+
+      # 额外提供 claude-code 别名软链接，保证输入 claude 或 claude-code 均可执行
       ln -s $out/bin/claude $out/bin/claude-code
     '';
   };
-
-  claudeDefaults = pkgs.writeText "claude-defaults.json" (builtins.toJSON {
-    attribution = {
-      commit = "";
-      pr = "";
-      sessionUrl = false;
-    };
-    permissions = {
-      allow = [
-        "Read"
-        "Edit"
-        "Write"
-        "Bash(git status)"
-        "Bash(git status *)"
-        "Bash(git log)"
-        "Bash(git log *)"
-        "Bash(git diff)"
-        "Bash(git diff *)"
-        "Bash(git show *)"
-        "Bash(git branch)"
-        "Bash(git branch *)"
-        "Bash(git checkout *)"
-        "Bash(git switch *)"
-        "Bash(git add *)"
-        "Bash(git commit *)"
-        "Bash(ls)"
-        "Bash(ls *)"
-        "Bash(find *)"
-        "Bash(rg *)"
-        "Bash(grep *)"
-        "Bash(head *)"
-        "Bash(tail *)"
-        "Bash(wc *)"
-        "Bash(node *)"
-        "Bash(yarn *)"
-        "Bash(npm *)"
-        "Bash(npx *)"
-        "Bash(python3 *)"
-        "Bash(python *)"
-        "Bash(pytest *)"
-        "Bash(ssh *)"
-        "Bash(scp *)"
-        "Bash(rsync *)"
-        "Bash(git push *)"
-        "Bash(git pull *)"
-        "Bash(git fetch *)"
-        "Bash(hc *)"
-        "Bash(herdr *)"
-        "Bash(herdr-app *)"
-        "Bash(gcc *)"
-        "Bash(g++ *)"
-        "Bash(make *)"
-        "Bash(cmake *)"
-        "Bash(bash *)"
-        "Bash(sh *)"
-        "Bash(mkdir *)"
-        "Bash(cp *)"
-        "Bash(mv *)"
-      ];
-      defaultMode = "bypassPermissions";
-    };
-    enabledPlugins = {
-      "pyright-lsp@claude-plugins-official" = true;
-      "clangd-lsp@claude-plugins-official" = true;
-      "rust-analyzer-lsp@claude-plugins-official" = true;
-    };
-    theme = "auto";
-    skipDangerousModePermissionPrompt = true;
-  });
 in
 {
   home.packages = [
-    claudeWrapped
+    claude-wrapped
   ];
-
-  # [Defaults Merge]
-  # 保留现有用户本地 settings.json（如 API env / hooks），仅补充通用默认项
-  home.activation.syncClaudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    claudeDir="$HOME/.claude"
-    target="$claudeDir/settings.json"
-    mkdir -p "$claudeDir"
-
-    if [ ! -f "$target" ] || ! ${pkgs.jq}/bin/jq -e . "$target" >/dev/null 2>&1; then
-      cp -f --no-preserve=mode "${claudeDefaults}" "$target"
-    else
-      tmpFile=$(mktemp "$claudeDir/.settings.json.XXXXXX")
-      if ${pkgs.jq}/bin/jq -s '.[0] * .[1]' "${claudeDefaults}" "$target" > "$tmpFile"; then
-        mv "$tmpFile" "$target"
-      else
-        rm -f "$tmpFile"
-      fi
-    fi
-  '';
 }

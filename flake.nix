@@ -35,6 +35,10 @@
           home-manager.nixosModules.home-manager
           ./system
           {
+            nixpkgs.overlays = [ (final: _: {
+              herdr-core = final.callPackage ./pkgs/herdr-core/package.nix { };
+            }) ];
+
             home-manager = {
               useGlobalPkgs = true;
               useUserPackages = true;

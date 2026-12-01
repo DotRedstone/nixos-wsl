@@ -1,19 +1,21 @@
 # NixOS-WSL
 
-面向开发者的极简、模块化 **NixOS-WSL** 环境模板：预配置多语言开发工具链、`herdr` 多 Agent 终端运行时（`harness/`）、`nh` 维护工具、Remote-WSL 兼容层（`nix-ld`）与国内镜像源。
+可独立构建和分发的 **NixOS-WSL** 开发环境模板，包含多语言工具链、Herdr Core、Ovis、`nh` 和 Remote-WSL 动态链接兼容层。
 
 ## 目录结构
 
 ```text
 .
 ├── flake.nix          # Flake 入口（nixpkgs + nixos-wsl + home-manager）
-├── profiles.nix       # 个人身份与按需开关（仅改此文件即可定制）
+├── profiles.nix       # 用户身份与可选功能
+├── pkgs/herdr-core/   # Herdr Core 源码构建
 ├── system/
 │   ├── default.nix    # 系统总开关
 │   ├── wsl.nix        # NixOS-WSL 基线、默认用户、interop 与可选 Docker/GPU
 │   ├── nix.nix        # Flakes、国内镜像源、nh（NH_FLAKE + 自动清理）与 GC
 │   ├── nix-ld.nix     # programs.nix-ld + 动态运行库（VS Code/Cursor Remote-WSL）
 │   ├── fonts.nix      # 开源字体栈（Maple Mono NF CN / Inter / Noto CJK）与 fontconfig
+│   ├── keyring.nix    # GNOME Keyring 与 libsecret
 │   ├── sshd.nix       # OpenSSH 服务（监听 22 与 520 端口）
 │   └── locale.nix     # UTF-8 Locale 与时区
 └── home/
@@ -21,7 +23,7 @@
     ├── shell/         # fish、starship、zellij、direnv
     ├── cli/           # core、modern、network、git
     ├── dev/           # python、node、go、rust、cpp、java
-    ├── harness/       # herdr (+hc)、skillshare、claude-code、codex、cursor-agent、pi、agy
+    ├── harness/       # Herdr Core、Ovis、Skillshare 与 Agent CLI
     └── editor/        # 轻量 neovim
 ```
 
@@ -33,7 +35,7 @@
 git clone https://github.com/DotRedstone/nixos-wsl.git
 cd nixos-wsl
 
-# 可选：按需调整 profiles.nix 中的 username、gitName、gitEmail、enableDocker、enableCudaDriver
+# 可选：按需调整 profiles.nix 中的身份与功能开关
 $EDITOR profiles.nix
 
 # 校验配置
@@ -75,12 +77,15 @@ nh os switch ~/.dotfiles -H wsl
 nh clean all --keep 3
 ```
 
-### 3. 开启 Herdr 多 Agent 会话
+### 3. 使用 Herdr Core 与 Ovis
 
-Windows 侧已安装原生 Herdr（存在 `/mnt/c/Users/<username>/.config/herdr-app`）时，Home Manager 激活阶段会自动同步 `skillshare`、`usage-limits` mod 与 `herdr-skillshare` 布局（重启 Herdr 窗口生效）。
+Herdr Core 提供 `hc` 命令。Ovis 通过 systemd 用户服务启动，在 WSL 中默认监听 `127.0.0.1:7317`。系统启动并进入用户会话后，可在 Windows 浏览器打开 `http://localhost:7317`，前提是 WSL 的 localhost 转发可用。可将 `profiles.nix` 中的 `enableOvis` 设为 `false` 以停用 Ovis。
 
 ```bash
-herdr          # 启动/附着 agent-native 终端工作区
+hc --version
+systemctl --user status ovis.service
+curl -fsS http://127.0.0.1:7317/api/health
+
 claude         # Claude Code
 codex          # OpenAI Codex CLI
 cursor-agent   # Cursor CLI
@@ -88,3 +93,5 @@ pi             # Pi Coding Agent
 agy            # Antigravity CLI
 skillshare     # 跨 CLI 同步 skills / agents / MCP
 ```
+
+从旧版升级时，旧 `herdr` 命令和 `hd`、`hdl`、`hda` 缩写会从受管环境移除。Windows 侧此前同步的 Herdr 插件与布局仍保存在原目录，可在确认不再使用后手动清理。Skillshare 由用户按需初始化和运行，Claude Code 的设置由用户或 CLI 管理；已有设置文件保留。旧版自动写入的 `agy` 额度钩子只有在内容仍与旧默认值一致时才会移除。

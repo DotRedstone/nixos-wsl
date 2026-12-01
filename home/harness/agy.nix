@@ -35,35 +35,27 @@ let
       mainProgram = "agy";
     };
   };
-
-  agyDefaults = pkgs.writeText "agy-defaults.json" (builtins.toJSON {
-    statusLine = {
-      type = "command";
-      command = "sh ${./herdr-assets/mods/usage-limits/helpers/agy-statusline.sh}";
-      stack_with_default = true;
-    };
-  });
 in {
   home.packages = [ agyCli ];
 
-  # [StatusLine]
-  # 保留用户现有 settings.json，自动补齐 usage-limits 额度统计所需 statusLine 钩子
-  home.activation.syncAgyStatusLine = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    agyDir="$HOME/.gemini/antigravity-cli"
-    target="$agyDir/settings.json"
-    mkdir -p "$agyDir"
-
-    if [ ! -f "$target" ] || ! ${pkgs.jq}/bin/jq -e . "$target" >/dev/null 2>&1; then
-      cp -f --no-preserve=mode "${agyDefaults}" "$target"
-      chmod 600 "$target"
-    else
-      tmpFile=$(mktemp "$agyDir/.settings.json.XXXXXX")
-      if ${pkgs.jq}/bin/jq -s '.[0] * .[1]' "${agyDefaults}" "$target" > "$tmpFile"; then
-        mv "$tmpFile" "$target"
-        chmod 600 "$target"
-      else
-        rm -f "$tmpFile"
+  # 旧模块曾把 Herdr 的 statusLine 写入用户设置。只移除原样保留的旧默认值。
+  home.activation.removeLegacyAgyStatusLine = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    (
+      target="$HOME/.gemini/antigravity-cli/settings.json"
+      jq=${lib.getExe pkgs.jq}
+      if [ -z "''${DRY_RUN:-}" ] && [ -f "$target" ] && [ ! -L "$target" ] && "$jq" -es '
+        length == 1 and (
+          .[0].statusLine as $hook
+          | ($hook | type == "object" and keys == ["command", "stack_with_default", "type"])
+            and $hook.type == "command" and $hook.stack_with_default == true
+            and ($hook.command | type == "string" and test("^sh /nix/store/[a-z0-9]{32}-usage-limits/helpers/agy-statusline[.]sh$"))
+        )
+      ' "$target" >/dev/null 2>&1; then
+        tmpFile=$(mktemp "$target.XXXXXX")
+        trap 'rm -f -- "$tmpFile"' EXIT
+        "$jq" 'del(.statusLine)' "$target" > "$tmpFile"
+        run mv -T -- "$tmpFile" "$target"
       fi
-    fi
+    )
   '';
 }

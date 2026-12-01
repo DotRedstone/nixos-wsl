@@ -44,11 +44,6 @@
       nclean = "nh clean all --keep 3";
       ns     = "nix search nixpkgs";
 
-      # [Harness]
-      hd  = "herdr";
-      hdl = "herdr list";
-      hda = "herdr attach";
-
       # [Zellij]
       zj  = "zellij";
       zn  = "zellij --new-session-with-layout";
