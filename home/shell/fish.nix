@@ -4,7 +4,10 @@
 # Scope: Home Manager
 # ---
 
-{ pkgs, profile, ... }: {
+{ lib, osConfig, pkgs, ... }:
+let
+  flake = lib.escapeShellArg osConfig.programs.nh.flake;
+in {
   programs.fish = {
     enable = true;
 
@@ -19,7 +22,6 @@
       fish_vi_key_bindings
 
       set -gx NH_ROM 1
-      set -gx NH_FLAKE /home/${profile.username}/.dotfiles
 
       bind -M insert jk "set fish_bind_mode default; commandline -f backward-char force-repaint"
     '';
@@ -39,8 +41,8 @@
       gl  = "git log --oneline --graph --decorate";
 
       # [NH & Nix]
-      nrs    = "nh os switch -H wsl";
-      nrb    = "nh os boot -H wsl";
+      nrs    = "nh os switch -H wsl ${flake}";
+      nrb    = "nh os boot -H wsl ${flake}";
       nclean = "nh clean all --keep 3";
       ns     = "nix search nixpkgs";
 

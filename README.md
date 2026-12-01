@@ -67,15 +67,19 @@ wsl -d NixOS
 
 ### 2. 日常更新与维护（WSL 内）
 
-先将本仓库克隆到 `~/.dotfiles`，按需修改 [profiles.nix](./profiles.nix) 后执行：
+在 WSL 内将本仓库单独克隆到 `~/nixos-wsl`，按需修改 [profiles.nix](./profiles.nix)，再应用配置：
 
 ```bash
-# 使用 nh 应用系统与 Home Manager 配置（内置别名 nrs）
-nh os switch ~/.dotfiles -H wsl
+git clone https://github.com/DotRedstone/nixos-wsl.git ~/nixos-wsl
+# 按需编辑 ~/nixos-wsl/profiles.nix
+# 使用 nh 应用系统与 Home Manager 配置
+nh os switch -H wsl ~/nixos-wsl
 
 # 清理旧一代与 Nix store
 nh clean all --keep 3
 ```
+
+首次从原 dotfiles WSL 配置迁移时，沿用原实例的用户名、主机名和时区。需要保留原中文环境时，将 `locale` 设为 `zh_CN.UTF-8`。首次切换使用上面的显式路径，之后 fish 的 `nrs` 和 `nrb` 会指向独立仓库。切换失败时，可使用 `sudo nixos-rebuild switch --rollback` 恢复上一代系统。
 
 ### 3. 使用 Herdr Core 与 Ovis
 

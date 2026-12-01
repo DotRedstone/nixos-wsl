@@ -8,6 +8,7 @@
   username = "nixos";
   hostName = "nixos-wsl";
   timeZone = "Asia/Shanghai";
+  locale = "en_US.UTF-8";
 
   gitName = "NixOS User";
   gitEmail = "user@example.com";
