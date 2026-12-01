@@ -1,22 +1,18 @@
 # ---
 # Module: Nix & NH Maintenance
-# Description: Flake settings, domestic substituters, nh helper, and garbage collection
+# Description: 启用 Flake、nh 和 Nix 存储清理
 # Scope: System
 # ---
 
 { profile, ... }: {
-  nixpkgs.config.allowUnfree = true;
+  nixpkgs.config.allowUnfree = (profile.enableExtraAgentTools or false) || profile.enableCudaDriver;
 
   nix = {
+    channel.enable = false;
     settings = {
       experimental-features = [ "nix-command" "flakes" ];
       auto-optimise-store = true;
       trusted-users = [ "root" profile.username ];
-      substituters = [
-        "https://mirrors.ustc.edu.cn/nix-channels/store"
-        "https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store"
-        "https://cache.nixos.org"
-      ];
     };
   };
 

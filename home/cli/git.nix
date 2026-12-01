@@ -4,19 +4,19 @@
 # Scope: Home Manager
 # ---
 
-{ profile, ... }: {
+{ lib, profile, ... }:
+let
+  identity = lib.optionalAttrs (profile.gitName != null) { name = profile.gitName; }
+    // lib.optionalAttrs (profile.gitEmail != null) { email = profile.gitEmail; };
+in {
   programs.git = {
     enable = true;
     settings = {
-      user = {
-        name = profile.gitName;
-        email = profile.gitEmail;
-      };
       init.defaultBranch = "main";
       pull.rebase = false;
       push.autoSetupRemote = true;
       core.autocrlf = "input";
-    };
+    } // lib.optionalAttrs (identity != { }) { user = identity; };
   };
 
   programs.delta = {

@@ -7,14 +7,12 @@
 #   这里用 home.file 覆盖为转发到包装版的脚本以确保 NixOS 上可正常执行。
 # ---
 
-{ lib, pkgs, ... }:
+{ lib, pkgs, profile, ... }:
 let
   antigravity-tools = pkgs.callPackage ./package.nix { };
 in
-{
+lib.mkIf (profile.enableExtraAgentTools or false) {
   home.packages = [ antigravity-tools ];
-
-  home.sessionPath = [ "$HOME/.local/bin" ];
 
   # [WSL Keyring]
   # WSL 无桌面登录解锁流程时初始化默认无锁 keyring，防止 secret-tool 卡在解锁弹窗

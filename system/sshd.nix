@@ -1,17 +1,17 @@
 # ---
 # Module: SSH Daemon
-# Description: OpenSSH server listening on ports 22 and 520 for remote WSL access
+# Description: 通过标准端口提供 SSH 公钥登录
 # Scope: System
 # ---
 
 { ... }: {
   services.openssh = {
     enable = true;
-    ports = [ 22 520 ];
+    ports = [ 22 ];
     openFirewall = true;
     settings = {
-      PasswordAuthentication = true;
-      KbdInteractiveAuthentication = true;
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
       PermitRootLogin = "no";
     };
   };

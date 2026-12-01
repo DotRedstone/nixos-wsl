@@ -94,7 +94,6 @@
           Pictures = "  ";
           Videos = "  ";
           GitHub = " 󰊤 ";
-          ".dotfiles" = "  ";
         };
       };
 

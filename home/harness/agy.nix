@@ -4,7 +4,7 @@
 # Scope: Home Manager
 # ---
 
-{ lib, pkgs, ... }:
+{ lib, pkgs, profile, ... }:
 let
   agyCli = pkgs.stdenv.mkDerivation {
     pname = "antigravity-cli";
@@ -36,7 +36,7 @@ let
     };
   };
 in {
-  home.packages = [ agyCli ];
+  home.packages = lib.optional (profile.enableExtraAgentTools or false) agyCli;
 
   # 旧模块曾把 Herdr 的 statusLine 写入用户设置。只移除原样保留的旧默认值。
   home.activation.removeLegacyAgyStatusLine = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
