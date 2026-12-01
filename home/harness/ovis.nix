@@ -31,6 +31,11 @@ let
     sha256 = "485c40eef2b4cba374293471a3c2d0d0882bed147cb8b814a4ad965db3b4308d";
   };
 
+  license = pkgs.fetchurl {
+    url = "https://raw.githubusercontent.com/devswha/ovis/v${version}/LICENSE";
+    sha256 = "adf73f123ae2cb21845c459d25df12b8c7988fa258bf606a543fd1f4b22ff4ab";
+  };
+
   # Bun single-file executable 禁止 strip / patchelf，否则内嵌资源索引会损坏
   ovisUnwrapped = pkgs.stdenvNoCC.mkDerivation {
     pname = "ovis-unwrapped";
@@ -47,6 +52,7 @@ let
       install -m755 ${serverBin} $out/libexec/ovis/ovis-server
       install -m755 ${ptySidecar} $out/libexec/ovis/ovis-pty-sidecar
       install -m755 ${acpKeeper} $out/libexec/ovis/ovis-acp-keeper
+      install -Dm644 ${license} "$out/share/licenses/ovis/LICENSE"
 
       tmpdir=$(mktemp -d)
       tar -xzf ${distArchive} -C "$tmpdir"
@@ -63,7 +69,7 @@ let
   };
 
   ovis = pkgs.writeShellScriptBin "ovis" ''
-    export PATH="${config.home.profileDirectory}/bin:$PATH:${lib.makeBinPath [
+    export PATH="$HOME/.local/bin:${config.home.profileDirectory}/bin:$PATH:${lib.makeBinPath [
       pkgs.herdr-core
       pkgs.git
       pkgs.openssh
@@ -72,6 +78,7 @@ let
       pkgs.coreutils
       pkgs.bash
     ]}"
+    export HOST="''${HOST:-127.0.0.1}"
     export OVIS_RUNTIME="''${OVIS_RUNTIME:-herdr-core}"
     export OVIS_HC_BIN="''${OVIS_HC_BIN:-${pkgs.herdr-core}/bin/hc}"
     export OVIS_AUTO_UPDATE="''${OVIS_AUTO_UPDATE:-0}"
@@ -88,7 +95,8 @@ in lib.mkIf (profile.enableOvis or true) {
   systemd.user.services.ovis = {
     Unit = {
       Description = "Ovis companion server on herdr-core";
-      After = [ "network-online.target" ];
+      Requires = [ "herdr-core.service" ];
+      After = [ "herdr-core.service" ];
     };
 
     Service = {
