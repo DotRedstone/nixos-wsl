@@ -13,6 +13,7 @@
       palette = "noctalia";
       add_newline = false;
       scan_timeout = 200;
+      command_timeout = 2000;
 
       format = "\${custom.user_host_noenv}\${custom.user_host_env} 󰜥 $directory $git_branch$cmd_duration\n$direnv\${custom.venv}$nodejs$rust$golang$c\${custom.status_dot}$character";
 
@@ -27,6 +28,7 @@
         when = ''test -z "$VIRTUAL_ENV" && test -z "$DIRENV_DIR" && test ! -f package.json && test ! -f Cargo.toml && test ! -f go.mod'';
         command = ''printf "${profile.username}•%s" "${profile.hostName}"'';
         shell = [ "sh" ];
+        ignore_timeout = true;
         format = "[](bold primary)[$output](bold bg:primary fg:235)[](bold primary)";
       };
 
@@ -34,6 +36,7 @@
         when = ''test -n "$VIRTUAL_ENV" || test -n "$DIRENV_DIR" || test -f package.json || test -f Cargo.toml || test -f go.mod'';
         command = ''printf "${profile.username}•%s" "${profile.hostName}"'';
         shell = [ "sh" ];
+        ignore_timeout = true;
         format = "[](bold tertiary)[$output](bold bg:tertiary fg:235)[](bold tertiary)";
       };
 
@@ -55,6 +58,8 @@
       custom.venv = {
         when = ''test -n "$VIRTUAL_ENV"'';
         command = ''basename "$VIRTUAL_ENV"'';
+        shell = [ "sh" ];
+        ignore_timeout = true;
         format = "[](bold primary)[󰌠 $output](bold bg:primary fg:235)[](bold primary) ";
       };
 
@@ -109,6 +114,8 @@
       custom.status_dot = {
         when = ''test -z "$VIRTUAL_ENV" && test -z "$DIRENV_DIR" && test ! -f package.json && test ! -f Cargo.toml && test ! -f go.mod'';
         command = ''echo ""'';
+        shell = [ "sh" ];
+        ignore_timeout = true;
         format = "[$output ](bold primary)";
       };
 
