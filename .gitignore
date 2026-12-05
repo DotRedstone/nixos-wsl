@@ -3,3 +3,4 @@ result-*
 *.wsl
 *.tar.gz
 .direnv/
+*.local.md
